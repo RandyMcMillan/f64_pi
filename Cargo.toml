@@ -4,4 +4,8 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+anyhow = "1.0.99"
+#clap = { version = "4.5.47", features = ["debug", "derive", "env", "string"] }
+clap = { version = "4.5.47", features = ["derive", "env", "string"] }
+log = "0.4.28"
 rayon = "1.10.0"

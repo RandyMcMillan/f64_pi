@@ -1,3 +1,6 @@
+use anyhow::{anyhow, Result};
+use clap::Parser;
+use log::{debug, info, trace};
 use std::mem;
 extern crate rayon;
 
@@ -12,24 +15,36 @@ const ITERATIONS: usize = 1_000_000;
 //const ITERATIONS: usize = 10_000;
 //const ITERATIONS: usize = 1000;
 
-fn pi() -> f64 {
+/// A program that does things
+#[derive(Parser, Debug)]
+#[clap(version, about)]
+struct Args {
+    #[clap(short)]
+    iterations: u64,
+    #[clap(short, default_value = "")]
+    s: Option<String>,
+}
+
+fn pi(iterations: u64, s: &str) -> f64 {
     let mut sum = 0f64;
-    for i in 1..ITERATIONS {
-        //println!("{}",i);
+    let s = String::from(s.to_owned());
+    for i in 1..iterations {
+        debug!("i={}", i);
         let a = (-1f64).powf((i as f64) + 1f64);
-        //println!("{}",a);
+        debug!("a={}", a.to_string());
         let b = (2f64 * i as f64) - 1f64;
-        //println!("{}",b);
-        //println!("{}",a/b);
+        debug!("b={} {}", b.to_string(), i);
+        debug!("(a/b)={}", a / b);
         sum += a / b;
-        //println!("{}",sum);
+        println!("{}{}", s, sum);
     }
 
     sum * 4f64
 }
 
-fn par_pi() -> f64 {
-    let res: f64 = (1..ITERATIONS).into_par_iter()
+fn par_pi(iterations: u64) -> f64 {
+    let res: f64 = (1..iterations)
+        .into_par_iter()
         .map(|i| {
             let a = (-1f64).powf((i as f64) + 1f64);
             let b = (2f64 * i as f64) - 1f64;
@@ -54,7 +69,7 @@ fn integer_decode(val: f64) -> (u64, i16, i8) {
     (mantissa, exponent, sign)
 }
 
-use std::{num::ParseIntError};
+use std::num::ParseIntError;
 
 pub fn decode_binary(s: &str) -> Result<Vec<u8>, ParseIntError> {
     (0..s.len())
@@ -66,15 +81,30 @@ pub fn decode_binary(s: &str) -> Result<Vec<u8>, ParseIntError> {
 fn main() -> Result<(), ParseIntError> {
     let binary: &str = "01100111 01101110 01101111 01110011 01110100 01110010";
     println!("{:}", String::from_utf8(decode_binary(binary)?).unwrap());
+
+    let args = Args::parse();
+    let iterations = args.iterations as usize;
+    //let inputtext = '0'.to_string().repeat(iterations);
+    //println!("{}", inputtext);
+    let s = args.s.unwrap();
     //println!("{:?}", std::f64::NAN);
     //println!("{:?}", integer_decode(std::f64::NAN));
     //println!("{:?}", std::f64::INFINITY);
     //println!("{:?}", integer_decode(std::f64::INFINITY));
     //println!("{:?}", std::f64::NEG_INFINITY);
     //println!("{:?}", integer_decode(std::f64::NEG_INFINITY));
-    //println!("pi = {:?}", pi());
-    //println!("par_pi = {:?}", par_pi());
-    //println!("par_pi() / pi() = {:?}", par_pi() / pi());
-    //println!("pi() / par_pi() = {:?}", pi() / par_pi());
+    println!("pi = {:?}", pi(iterations.clone().try_into().unwrap(), &s));
+    println!(
+        "par_pi = {:?}",
+        par_pi(iterations.clone().try_into().unwrap())
+    );
+    println!(
+        "par_pi() / pi() = {:?}",
+        par_pi(iterations.clone() as u64) / pi(iterations as u64, &s)
+    );
+    println!(
+        "pi() / par_pi() = {:?}",
+        pi(iterations as u64, &s) / par_pi(iterations as u64)
+    );
     Ok(())
 }
