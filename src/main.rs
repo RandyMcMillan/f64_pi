@@ -15,6 +15,9 @@ const ITERATIONS: usize = 1_000_000;
 //const ITERATIONS: usize = 10_000;
 //const ITERATIONS: usize = 1000;
 
+const USIZE111_111_115: usize = 111_111_115;
+const USIZE111_111_116: usize = 111_111_116;
+
 /// A program that does things
 #[derive(Parser, Debug)]
 #[clap(version, about)]
@@ -43,6 +46,7 @@ fn pi(iterations: u64, s: &str) -> f64 {
 }
 
 fn par_pi(iterations: u64) -> f64 {
+	//par_pi will be less than PI by definition
     let res: f64 = (1..iterations)
         .into_par_iter()
         .map(|i| {
@@ -79,30 +83,21 @@ pub fn decode_binary(s: &str) -> Result<Vec<u8>, ParseIntError> {
         .collect()
 }
 
-fn println(s: &str) {
-    println!("{}", s);
-}
-fn main() -> Result<()> {
-  
-
- let log_level: String = std::env::var("RUST_LOG")
-        .unwrap_or_else(|_| "default_value".to_string());
-	println!("{:?}",log_level);
-	//fn main() -> Result<(), ParseIntError> {
+fn main() -> Result<(), ParseIntError> {
+    let log_level: String = std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string());
+    info!("{:?}", log_level);
     let binary: &str = "01100111 01101110 01101111 01110011 01110100 01110010";
     debug!("{:}", String::from_utf8(decode_binary(binary)?).unwrap());
 
     let args = Args::parse();
     let iterations = args.iterations.unwrap_or(0);
-    //let inputtext = '0'.to_string().repeat(iterations);
-    //println!("{}", inputtext);
     let s = args.s.unwrap();
 
     let result_x = if pi(iterations.clone().try_into().unwrap(), &s) > PI {
-        println("gt");
+        println!("gt");
         pi(iterations.clone().try_into().unwrap(), &s)
     } else {
-        println("lt");
+        println!("lt");
         pi(iterations.clone().try_into().unwrap(), &s) * -1f64
     };
 
