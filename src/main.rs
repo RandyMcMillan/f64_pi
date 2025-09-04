@@ -1,7 +1,7 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use clap::Parser;
 use log::{debug, info, trace};
-use std::mem;
+use std::f64::consts::PI;
 extern crate rayon;
 
 use rayon::prelude::*;
@@ -20,7 +20,7 @@ const ITERATIONS: usize = 1_000_000;
 #[clap(version, about)]
 struct Args {
     #[clap(short)]
-    iterations: u64,
+    iterations: Option<u64>,
     #[clap(short, default_value = "")]
     s: Option<String>,
 }
@@ -29,14 +29,14 @@ fn pi(iterations: u64, s: &str) -> f64 {
     let mut sum = 0f64;
     let s = String::from(s.to_owned());
     for i in 1..iterations {
-        debug!("i={}", i);
+        debug!("pi:i={}", i);
         let a = (-1f64).powf((i as f64) + 1f64);
-        debug!("a={}", a.to_string());
+        debug!("pi:a={}", a.to_string());
         let b = (2f64 * i as f64) - 1f64;
-        debug!("b={} {}", b.to_string(), i);
-        debug!("(a/b)={}", a / b);
+        debug!("pi:b={} {}", b.to_string(), i);
+        debug!("pi:(a/b)={}", a / b);
         sum += a / b;
-        println!("{}{}", s, sum);
+        debug!("pi:{}{}", s, sum);
     }
 
     sum * 4f64
@@ -52,11 +52,12 @@ fn par_pi(iterations: u64) -> f64 {
         })
         .sum();
 
+    debug!("pi_par:res:{}", res);
     res * 4f64
 }
 
-fn integer_decode(val: f64) -> (u64, i16, i8) {
-    let bits: u64 = unsafe { mem::transmute(val) };
+fn _integer_decode(val: f64) -> (u64, i16, i8) {
+    let bits: u64 = f64::to_bits(val);
     let sign: i8 = if bits >> 63 == 0 { 1 } else { -1 };
     let mut exponent: i16 = ((bits >> 52) & 0x7ff) as i16;
     let mantissa = if exponent == 0 {
@@ -78,15 +79,50 @@ pub fn decode_binary(s: &str) -> Result<Vec<u8>, ParseIntError> {
         .collect()
 }
 
-fn main() -> Result<(), ParseIntError> {
+fn println(s: &str) {
+    println!("{}", s);
+}
+fn main() -> Result<()> {
+  
+
+ let log_level: String = std::env::var("RUST_LOG")
+        .unwrap_or_else(|_| "default_value".to_string());
+	println!("{:?}",log_level);
+	//fn main() -> Result<(), ParseIntError> {
     let binary: &str = "01100111 01101110 01101111 01110011 01110100 01110010";
-    println!("{:}", String::from_utf8(decode_binary(binary)?).unwrap());
+    debug!("{:}", String::from_utf8(decode_binary(binary)?).unwrap());
 
     let args = Args::parse();
-    let iterations = args.iterations as usize;
+    let iterations = args.iterations.unwrap_or(0);
     //let inputtext = '0'.to_string().repeat(iterations);
     //println!("{}", inputtext);
     let s = args.s.unwrap();
+
+    let result_x = if pi(iterations.clone().try_into().unwrap(), &s) > PI {
+        println("gt");
+        pi(iterations.clone().try_into().unwrap(), &s)
+    } else {
+        println("lt");
+        pi(iterations.clone().try_into().unwrap(), &s) * -1f64
+    };
+
+    let result_y = if pi(iterations.clone().try_into().unwrap(), &s) > PI {
+        pi(iterations.clone().try_into().unwrap(), &s)
+    } else {
+        pi(iterations.clone().try_into().unwrap(), &s)
+    };
+
+    println!(
+        "Original value: {}, Result: {}",
+        pi(iterations.clone().try_into().unwrap(), &s),
+        result_x
+    );
+    println!(
+        "Original value: {}, Result: {}",
+        pi(iterations.clone().try_into().unwrap(), &s),
+        result_y
+    );
+
     //println!("{:?}", std::f64::NAN);
     //println!("{:?}", integer_decode(std::f64::NAN));
     //println!("{:?}", std::f64::INFINITY);
